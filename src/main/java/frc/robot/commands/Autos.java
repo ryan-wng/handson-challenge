@@ -4,7 +4,9 @@
 
 package frc.robot.commands;
 
+import frc.robot.Constants.AutoConstants;
 import frc.robot.subsystems.ExampleSubsystem;
+import frc.robot.subsystems.MotorSubsystem;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 
@@ -12,6 +14,17 @@ public final class Autos {
   /** Example static factory for an autonomous command. */
   public static Command exampleAuto(ExampleSubsystem subsystem) {
     return Commands.sequence(subsystem.exampleMethodCommand(), new ExampleCommand(subsystem));
+  }
+
+  public static Command motorAuto(MotorSubsystem motor) {
+    return Commands.sequence(
+            motor.resetEncoderCommand(),
+            motor.goToPositionCommand(AutoConstants.kFirstTargetRotations),
+            Commands.waitSeconds(AutoConstants.kPauseSeconds),
+            motor.goToPositionCommand(AutoConstants.kSecondTargetRotations),
+            Commands.waitSeconds(AutoConstants.kPauseSeconds),
+            motor.goToPositionCommand(0.0))
+        .withName("MotorAuto");
   }
 
   private Autos() {

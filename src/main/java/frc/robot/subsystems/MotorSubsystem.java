@@ -4,10 +4,13 @@
 
 package frc.robot.subsystems;
 
+import edu.wpi.first.math.MathUtil;
+import edu.wpi.first.math.controller.PIDController;
 import edu.wpi.first.math.system.plant.DCMotor;
 import edu.wpi.first.math.system.plant.LinearSystemId;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.Encoder;
+import edu.wpi.first.wpilibj.RobotBase;
 import edu.wpi.first.wpilibj.RobotController;
 import edu.wpi.first.wpilibj.motorcontrol.PWMSparkMax;
 import edu.wpi.first.wpilibj.simulation.DCMotorSim;
@@ -18,7 +21,7 @@ import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Constants.MotorConstants;
 
 /** A single-motor subsystem that can run forward, run in reverse, or stop. */
-public class MotorSubsystem extends SubsystemBase {
+public class MotorSubsystem extends SubsystemBase implements AutoCloseable {
   private final PWMSparkMax m_motor = new PWMSparkMax(MotorConstants.kMotorPWMPort);
 
   private final Encoder m_encoder =
@@ -36,8 +39,12 @@ public class MotorSubsystem extends SubsystemBase {
           m_gearbox);
   private final EncoderSim m_encoderSim = new EncoderSim(m_encoder);
 
+  private final PIDController m_pid =
+      new PIDController(MotorConstants.kP, 0.0, MotorConstants.kD);
+
   public MotorSubsystem() {
     m_encoder.setDistancePerPulse(1.0 / MotorConstants.kEncoderCPR);
+    m_pid.setTolerance(MotorConstants.kPositionTolerance, MotorConstants.kVelocityTolerance);
   }
 
   public void forward() {
@@ -62,6 +69,33 @@ public class MotorSubsystem extends SubsystemBase {
 
   public void resetEncoder() {
     m_encoder.reset();
+    if (RobotBase.isSimulation()) {
+      m_motorSim.setAngle(0.0);
+    }
+  }
+
+  public boolean atSetpoint() {
+    return m_pid.atSetpoint();
+  }
+
+  public Command goToPositionCommand(double targetRotations) {
+    return run(() -> {
+          double output = m_pid.calculate(getPositionRotations(), targetRotations);
+          m_motor.set(
+              MathUtil.clamp(output, -MotorConstants.kMaxOutput, MotorConstants.kMaxOutput));
+        })
+        .beforeStarting(
+            () -> {
+              m_pid.reset();
+              SmartDashboard.putNumber("Motor/Setpoint (rot)", targetRotations);
+            })
+        .until(m_pid::atSetpoint)
+        .withTimeout(MotorConstants.kMoveTimeoutSeconds)
+        .finallyDo(this::stop);
+  }
+
+  public Command resetEncoderCommand() {
+    return runOnce(this::resetEncoder);
   }
 
   public Command forwardCommand() {
@@ -92,5 +126,11 @@ public class MotorSubsystem extends SubsystemBase {
 
     m_encoderSim.setDistance(m_motorSim.getAngularPositionRotations());
     m_encoderSim.setRate(m_motorSim.getAngularVelocityRPM() / 60.0);
+  }
+
+  @Override
+  public void close() {
+    m_motor.close();
+    m_encoder.close();
   }
 }

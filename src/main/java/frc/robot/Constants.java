@@ -31,5 +31,19 @@ public final class Constants {
     // Simulation-only
     public static final double kGearing = 10.0;
     public static final double kMomentOfInertia = 0.001;
+
+    // pid
+    public static final double kP = 0.5;
+    public static final double kD = 0.0;
+    public static final double kMaxOutput = 0.6;
+    public static final double kPositionTolerance = 0.05; 
+    public static final double kVelocityTolerance = 0.1; 
+    public static final double kMoveTimeoutSeconds = 3.0;
+  }
+
+  public static class AutoConstants {
+    public static final double kFirstTargetRotations = 5.0;
+    public static final double kSecondTargetRotations = 2.0;
+    public static final double kPauseSeconds = 1.0;
   }
 }
