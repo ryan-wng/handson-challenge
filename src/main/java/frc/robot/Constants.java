@@ -21,5 +21,15 @@ public final class Constants {
     public static final int kMotorPWMPort = 0;
     public static final double kForwardSpeed = 0.5;
     public static final double kReverseSpeed = -0.5;
+
+    public static final int kEncoderChannelA = 0;
+    public static final int kEncoderChannelB = 1;
+    public static final boolean kEncoderReversed = false;
+
+    public static final double kEncoderCPR = 2048;
+
+    // Simulation-only
+    public static final double kGearing = 10.0;
+    public static final double kMomentOfInertia = 0.001;
   }
 }
